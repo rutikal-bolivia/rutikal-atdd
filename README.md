@@ -43,3 +43,21 @@ Si falta una variable, la prueba queda **omitida** (skipped) con un mensaje que 
 | Juan Claros | RU-56 | `juan/RU56ConductorDatosIncompletosTest` | F2 | Producción (crea y borra datos) |
 | Juan Claros | RU-58 | `juan/RU58EditarNoticiaPublicadaTest` | F3 | Producción (crea y borra datos) |
 | Juan Claros | RU-59 | `juan/RU59AccesoSuperAdminSinRolTest` | F4 | Producción (solo lee) |
+| Alan Maldonado | RU-7 | `alan/RU07ConsultarSaldoTest` | F1 | Producción (solo lee; requiere `SALDO_CI` y `SALDO_FECHA`) |
+| Alan Maldonado | RU-11 | `alan/RU11RegistrarConductorAsignarTest` | F2 | Local (crea datos) |
+| Alan Maldonado | RU-12 | `alan/RU12RestringirRutasFueraDeAlcanceTest` | F4 | Local (cambia un horario de prueba) |
+| Alan Maldonado | RU-13 | `alan/RU13AlertaInhabilitaParadaTest` | F3 | Local (publica y finaliza una alerta) |
+| Alan Maldonado | RU-14 | `alan/RU14IndicadoresExportarCsvTest` | F4 | Local (solo lee) |
+
+## Datos base del entorno local (pruebas de Alan)
+
+Las pruebas RU-11 a RU-14 necesitan, en el entorno local, dos organizaciones con sus líneas, un horario,
+una cuenta de administrador de organización con alcance, una cuenta de operador y una ruta piloto con
+indicadores. `herramientas/alan/datos-base-local.py` los crea a través de la API (solo acepta `localhost`)
+y guarda las cuentas en `.env`. Necesita en `.env` el super administrador de tu entorno local
+(`RUTIKAL_ADMIN_CORREO` y `RUTIKAL_ADMIN_CLAVE`) y Docker con el contenedor `rutikal-qa-db-1`.
+
+```powershell
+python herramientas/alan/datos-base-local.py
+mvn clean test "-Dtest=**/alan/*Test"
+```
