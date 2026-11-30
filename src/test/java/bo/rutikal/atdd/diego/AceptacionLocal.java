@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -29,14 +30,19 @@ abstract class AceptacionLocal {
         if (!WEB.equals("http://localhost:3100") && !WEB.equals("http://localhost:3101")) {
             throw new IllegalArgumentException("Las pruebas de aceptación modifican solo el entorno QA local.");
         }
+        driver = nuevoNavegador();
+        espera = new WebDriverWait(driver, Duration.ofSeconds(15));
+    }
+
+    ChromeDriver nuevoNavegador() {
         ChromeOptions opciones = new ChromeOptions();
         opciones.addArguments("--headless=new", "--window-size=1366,900");
         opciones.setCapability("goog:loggingPrefs", Map.of("performance", "ALL"));
-        driver = new ChromeDriver(opciones);
-        espera = new WebDriverWait(driver, Duration.ofSeconds(15));
-        driver.executeCdpCommand("Network.enable", Map.of());
-        driver.executeCdpCommand("Network.setBlockedURLs",
+        ChromeDriver navegador = new ChromeDriver(opciones);
+        navegador.executeCdpCommand("Network.enable", Map.of());
+        navegador.executeCdpCommand("Network.setBlockedURLs",
                 Map.of("urls", List.of("*://cmisocket.miteleferico.bo/*")));
+        return navegador;
     }
 
     @AfterMethod(alwaysRun = true)
@@ -58,6 +64,14 @@ abstract class AceptacionLocal {
 
     WebElement visible(By locator) {
         return espera.until(ExpectedConditions.visibilityOfElementLocated(locator));
+    }
+
+    boolean estaVisible(By selector) {
+        return estaVisible(driver, selector);
+    }
+
+    boolean estaVisible(WebDriver navegador, By selector) {
+        return navegador.findElements(selector).stream().anyMatch(WebElement::isDisplayed);
     }
 
     By boton(String texto) {

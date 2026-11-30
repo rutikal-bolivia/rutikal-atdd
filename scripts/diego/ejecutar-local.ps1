@@ -4,12 +4,14 @@ param(
     [string]$UrlWeb = 'http://localhost:3101',
 
     [ValidateSet('**/diego/*Test', 'RU34CarnetInvalidoTest', 'RU35AvisosVigentesTest',
-        'RU38AlcanceOrganizacionTest', 'RU39PlacaDuplicadaTest', 'RU42DesactivarRutaTest')]
+        'RU38AlcanceOrganizacionTest', 'RU39PlacaDuplicadaTest', 'RU42DesactivarRutaTest',
+        'RU35AvisosVigentesTest,RU38AlcanceOrganizacionTest,RU42DesactivarRutaTest')]
     [string]$Tests = '**/diego/*Test',
 
     [string]$Contenedor = 'rutikal-fase0-backend-1',
     [string]$Maven = 'mvn',
-    [string]$ChromeDriver
+    [string]$ChromeDriver,
+    [int]$RutaPublicaId = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,8 +43,12 @@ if ($ChromeDriver) {
     $mavenArgs += "-Dwebdriver.chrome.driver=$resolvedDriver"
 }
 
-$fixtureJson = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'datos-locales.php') -Raw |
-    docker exec -i $Contenedor php
+$fixtureSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'datos-locales.php') -Raw
+$fixtureArgs = @('exec', '-i')
+if ($RutaPublicaId -gt 0) {
+    $fixtureArgs += @('-e', "RUTIKAL_FIXTURE_PUBLIC_ROUTE=$RutaPublicaId")
+}
+$fixtureJson = $fixtureSource | docker @fixtureArgs $Contenedor php
 if ($LASTEXITCODE) { throw 'La preparación de datos locales falló.' }
 $fixture = $fixtureJson | ConvertFrom-Json
 $original = @{}
@@ -55,9 +61,17 @@ try {
     }
 
     & $mvn @mavenArgs test
-    exit $LASTEXITCODE
+    $resultado = $LASTEXITCODE
 } finally {
+    $limpiezaArgs = @('exec', '-i', '-e', "RUTIKAL_FIXTURE_CLEANUP=$($fixture.suffix)")
+    if ($fixture.publicRouteState) {
+        $limpiezaArgs += @('-e', "RUTIKAL_FIXTURE_PUBLIC_STATE=$($fixture.publicRouteState)")
+    }
+    $fixtureSource | docker @limpiezaArgs $Contenedor php
+    $limpieza = $LASTEXITCODE
     foreach ($name in $original.Keys) {
         [Environment]::SetEnvironmentVariable($name, $original[$name], 'Process')
     }
 }
+if ($limpieza) { throw 'No se pudieron retirar los datos de esta corrida QA.' }
+exit $resultado
