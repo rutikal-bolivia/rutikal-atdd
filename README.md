@@ -48,6 +48,11 @@ Si falta una variable, la prueba queda **omitida** (skipped) con un mensaje que 
 | Nicole | RU-78 | `nicole/RU78ReenviarInvitacionConductorTest` | F2 | Producción (crea y borra datos) |
 | Nicole | RU-79 | `nicole/RU79OrganizacionNombreRepetidoTest` | F4 | Producción (crea y borra datos) |
 | Nicole | RU-80 | `nicole/RU80TarifaPrecioNegativoTest` | F3 | Producción (no guarda cambios) |
+| Franco Parra | RU-64 | `franco/RU64CaidaServicioSaldoTest` | F1 | Producción (solo lee) |
+| Franco Parra | RU-65 | `franco/RU65NavegacionConTecladoTest` | F1 | Producción (solo lee) |
+| Franco Parra | RU-69 | `franco/RU69VehiculoDuplicadoTest` | F2 | Local (crea datos) |
+| Franco Parra | RU-71 | `franco/RU71ParadaSigueCerradaTest` | F3 | Local (crea datos) |
+| Franco Parra | RU-73 | `franco/RU73BorradorNoPublicoTest` | F3 | Local (crea datos) |
 | Alan Maldonado | RU-7 | `alan/RU07ConsultarSaldoTest` | F1 | Producción (solo lee; requiere `SALDO_CI` y `SALDO_FECHA`) |
 | Alan Maldonado | RU-11 | `alan/RU11RegistrarConductorAsignarTest` | F2 | Local (crea datos) |
 | Alan Maldonado | RU-12 | `alan/RU12RestringirRutasFueraDeAlcanceTest` | F4 | Local (cambia un horario de prueba) |
@@ -68,6 +73,15 @@ Si falta una variable, la prueba queda **omitida** (skipped) con un mensaje que 
   - RU-80: con precio -1 dice "El precio debe ser un número con hasta dos decimales."
     en vez de "El precio no puede ser negativo.".
 
+### Notas de las pruebas de Franco
+
+- RU-69, RU-71 y RU-73 crean datos: solo corren en el entorno local y se **omiten solas** si
+  `base.url` apunta a producción.
+- RU-69 registra dos conductores en `ATDD Org A` (otra: `RUTIKAL_ORGANIZACION`) y activa sus
+  invitaciones con la API local (`API_URL`, por defecto `http://localhost:8000/api/v1`).
+- RU-69 queda **en rojo a propósito** (ATDD): hoy el backend acepta la misma placa para dos
+  conductores el mismo día. Pasará a verde cuando se implemente esa regla.
+
 ## Datos base del entorno local (pruebas de Alan)
 
 Las pruebas RU-11 a RU-14 necesitan, en el entorno local, dos organizaciones con sus líneas, un horario,
@@ -80,3 +94,9 @@ y guarda las cuentas en `.env`. Necesita en `.env` el super administrador de tu 
 python herramientas/alan/datos-base-local.py
 mvn clean test "-Dtest=**/alan/*Test"
 ```
+
+## Problemas frecuentes
+
+| Síntoma | Solución |
+|---|---|
+| `web-builder` termina con `env: can't execute 'bash'` (Windows) | Git convirtió `web-app/docker/entrypoint.sh` a CRLF. En `web-app/`: `git config core.autocrlf input`, borrar `docker/entrypoint.sh`, `git checkout -- docker/entrypoint.sh` y otra vez `docker compose up -d --build`. |
