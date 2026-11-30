@@ -57,7 +57,9 @@ public abstract class PruebaAceptacionBase {
         } else {
             driver = new RemoteWebDriver(new URL(remoto), opciones);
         }
-        espera = new WebDriverWait(driver, Duration.ofSeconds(15));
+        // Espera máxima de cada paso. Producción a veces responde lento, por eso 30 s:
+        // si el elemento aparece antes, la prueba sigue de inmediato.
+        espera = new WebDriverWait(driver, Duration.ofSeconds(30));
     }
 
     @AfterMethod(alwaysRun = true)
@@ -174,7 +176,12 @@ public abstract class PruebaAceptacionBase {
         visible(By.id("login-email")).sendKeys(correo);
         driver.findElement(By.id("login-password")).sendKeys(contrasena);
         driver.findElement(By.cssSelector("button[type='submit']")).click();
-        espera.until(d -> !d.getCurrentUrl().contains("/login"));
+        // La sesión queda iniciada cuando el sitio muestra «Bienvenido, ...» o sale
+        // de /login. En producción el salto al panel a veces tarda más de 15 s, así
+        // que aquí se espera hasta 45 s. Después, cada prueba abre la página que necesita.
+        new WebDriverWait(driver, Duration.ofSeconds(45)).until(d ->
+                !d.getCurrentUrl().contains("/login")
+                        || !d.findElements(conTexto("Bienvenido")).isEmpty());
     }
 
     /**

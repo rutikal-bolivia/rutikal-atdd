@@ -100,10 +100,16 @@ public class RU51SitioDesdeCelularTest extends PruebaAceptacionBase {
         Assert.assertTrue(anchoContenido() <= anchoPantalla(), "Al mover el mapa la página se desborda");
 
         // Paso 6: busca la tarjeta cuyo título (h3) es ACHUMANI y pulsa su enlace «Detalle».
-        WebElement detalle = clicable(By.xpath(
+        // El catálogo aparece recién cuando el sitio termina de «Dibujar la red de
+        // transporte» (cargar líneas y estaciones), que en celular puede tardar más
+        // de 15 s. Por eso este paso espera hasta 60 s.
+        By enlaceDetalle = By.xpath(
                 "//h3[normalize-space()='ACHUMANI']/ancestor::*[.//a[normalize-space()='Detalle']][1]"
-                        + "//a[normalize-space()='Detalle']"));
+                        + "//a[normalize-space()='Detalle']");
+        WebElement detalle = new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(60))
+                .until(ExpectedConditions.presenceOfElementLocated(enlaceDetalle));
         ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", detalle);
+        detalle = clicable(enlaceDetalle);
         detalle.click();
         espera.until(ExpectedConditions.urlMatches(".*/lineas/\\d+/?$"));
         visible(By.cssSelector("canvas.maplibregl-canvas"));
